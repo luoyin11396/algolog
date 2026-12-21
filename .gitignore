@@ -1,0 +1,14 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.code-workspace
+
+# Design workbench local settings
+page-settings.json
+
+# Logs and temporary files
+*.log
