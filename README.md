@@ -4,6 +4,8 @@ AlgoLog 是一个纯前端的个人刷题记录工具，用来记录每道题的
 
 > 本项目为《开源实践导论》课程的个人开源项目实践，经任课老师允许由本人独立完成。
 
+仓库地址：<https://github.com/luoyin11396/algolog>
+
 ![AlgoLog 界面截图（示例数据）](docs/assets/algolog.jpg)
 
 ## 功能
