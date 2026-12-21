@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AlgoLog 刷题记录本：记录题目、思路与复习状态，支持搜索、筛选、统计与导入导出。">
+  <meta name="theme-color" content="#FAFAF9">
+  <title>AlgoLog · 刷题记录本</title>
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('algolog.theme.v1');
+        var theme = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (error) { /* 忽略：脚本后面会再应用一次主题 */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">A</div>
+        <div>
+          <h1>AlgoLog</h1>
+          <p class="brand-subtitle">记下思路，按时复盘</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="ghost-button" type="button" aria-label="切换到深色模式">
+        <span id="themeLabel">深色模式</span>
+      </button>
+    </header>
+
+    <main id="main">
+      <noscript>
+        <p class="noscript">AlgoLog 需要 JavaScript 才能运行，请在浏览器中启用 JavaScript。</p>
+      </noscript>
+
+      <section class="stats" aria-label="统计概览">
+        <div class="stat-card">
+          <p class="stat-label">总题数</p>
+          <p class="stat-value"><span id="statTotal">0</span><span class="stat-unit">题</span></p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">已掌握</p>
+          <p class="stat-value"><span id="statMastered">0</span><span class="stat-unit">题</span></p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">掌握率</p>
+          <p class="stat-value"><span id="statRate">0</span><span class="stat-unit">%</span></p>
+        </div>
+        <div class="stat-card stat-card--distribution">
+          <p class="stat-label">难度分布</p>
+          <div id="difficultyBreakdown" class="difficulty-breakdown" aria-label="难度分布"></div>
+        </div>
+      </section>
+
+      <section class="panel form-panel" id="formPanel" aria-labelledby="formTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="formTitle">添加记录</h2>
+            <p class="panel-hint" id="formHint">必填：题名和日期</p>
+          </div>
+          <span class="edit-badge" id="editBadge" hidden>正在编辑</span>
+        </div>
+
+        <form id="recordForm" novalidate>
+          <div class="form-grid">
+            <div class="field field--wide">
+              <label for="recordTitle">题名 <span class="required" aria-hidden="true">*</span></label>
+              <input id="recordTitle" name="title" type="text" maxlength="120" autocomplete="off" placeholder="例如：两数之和" required>
+            </div>
+            <div class="field field--wide">
+              <label for="recordUrl">题目链接</label>
+              <input id="recordUrl" name="url" type="url" maxlength="2048" inputmode="url" autocomplete="off" placeholder="https://leetcode.cn/problems/two-sum/">
+            </div>
+            <div class="field">
+              <label for="recordDifficulty">难度</label>
+              <select id="recordDifficulty" name="difficulty">
+                <option>简单</option>
+                <option selected>中等</option>
+                <option>困难</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="recordStatus">状态</label>
+              <select id="recordStatus" name="status">
+                <option selected>待刷</option>
+                <option>在刷</option>
+                <option>已掌握</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="recordDate">日期 <span class="required" aria-hidden="true">*</span></label>
+              <input id="recordDate" name="date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="recordTags">标签</label>
+              <input id="recordTags" name="tags" type="text" maxlength="160" autocomplete="off" placeholder="数组, 哈希表">
+            </div>
+            <div class="field field--wide">
+              <label for="recordNotes">思路 / 复盘</label>
+              <textarea id="recordNotes" name="notes" rows="3" maxlength="4000" placeholder="记录关键思路、易错点或复盘结论"></textarea>
+            </div>
+          </div>
+          <p class="form-error" id="formError" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="submit" class="primary-button" id="submitButton">添加记录</button>
+            <button type="button" class="secondary-button" id="cancelEditButton" hidden>取消编辑</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel list-panel" aria-labelledby="listTitle">
+        <div class="list-header">
+          <div>
+            <h2 id="listTitle">记录列表</h2>
+            <p class="panel-hint" id="listSummary" aria-live="polite">共 0 条记录</p>
+          </div>
+          <div class="toolbar" role="group" aria-label="搜索、筛选和排序">
+            <input id="searchInput" class="toolbar-search" type="search" placeholder="搜索题名、标签或思路" aria-label="搜索题名、标签或思路" autocomplete="off">
+            <select id="filterDifficulty" class="toolbar-select" aria-label="按难度筛选">
+              <option value="全部">全部难度</option>
+              <option value="简单">简单</option>
+              <option value="中等">中等</option>
+              <option value="困难">困难</option>
+            </select>
+            <select id="filterStatus" class="toolbar-select" aria-label="按状态筛选">
+              <option value="全部">全部状态</option>
+              <option value="待刷">待刷</option>
+              <option value="在刷">在刷</option>
+              <option value="已掌握">已掌握</option>
+            </select>
+            <select id="sortSelect" class="toolbar-select" aria-label="排序方式">
+              <option value="date-desc">日期：新到旧</option>
+              <option value="date-asc">日期：旧到新</option>
+              <option value="title-asc">题名：升序</option>
+              <option value="title-desc">题名：降序</option>
+            </select>
+          </div>
+        </div>
+        <div id="recordList" class="record-list" aria-live="polite"></div>
+      </section>
+
+      <section class="panel data-panel" aria-labelledby="dataTitle">
+        <div class="data-header">
+          <div>
+            <h2 id="dataTitle">数据工具</h2>
+            <p class="panel-hint">数据只保存在当前浏览器；清理浏览器数据前，记得先导出 JSON 备份。</p>
+          </div>
+          <div class="data-actions">
+            <input type="file" id="importInput" accept="application/json,.json" hidden>
+            <button type="button" class="secondary-button" id="importButton">导入 JSON</button>
+            <button type="button" class="secondary-button" id="exportJsonButton">导出 JSON</button>
+            <button type="button" class="secondary-button" id="exportMarkdownButton">导出 Markdown</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>AlgoLog · 独立完成的课程开源项目</p>
+      <p><a href="LICENSE">MIT License</a></p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
